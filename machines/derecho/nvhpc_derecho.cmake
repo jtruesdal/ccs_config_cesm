@@ -22,7 +22,19 @@ if (USE_KOKKOS)
     string(APPEND CPPDEFS " -DGPU -DTHRUST_IGNORE_CUB_VERSION_CHECK -DHOMMEXX_ENABLE_GPU")
     string(APPEND KOKKOS_OPTIONS " -DKokkos_ARCH_AMPERE80=ON -DKokkos_ENABLE_CUDA=ON -DKokkos_ENABLE_CUDA_LAMBDA=ON -DKokkos_ENABLE_IMPL_CUDA_MALLOC_ASYNC=OFF")
     string(APPEND KOKKOS_OPTIONS " -DKokkos_ENABLE_SERIAL=ON -DKokkos_ENABLE_OPENMP=OFF -DKokkos_ENABLE_AGGRESSIVE_VECTORIZATION=OFF")
+    # GPU build path (NVHPC + Kokkos/CUDA): HOMME's C++ and Kokkos are compiled by
+    # nvcc (Kokkos' nvcc_wrapper) with NVHPC's own g++ as the host compiler, set by
+    # CAM's buildlib (NVCC_WRAPPER_DEFAULT_COMPILER), because nvc++ cannot compile
+    # HOMME's C++.  So the C++ flags here are nvcc/g++ flags: the nvc++ flags set
+    # above (-tp=zen3, -Kieee, -Mflushz, -Mnofma, -mp) are replaced, not appended to.
+    # The g++ host does not go through the compiler wrappers, so add MPI's headers.
+    if (DEBUG)
+      set(CXXFLAGS " -O0 -g")
+    else()
+      set(CXXFLAGS " -O2")
+    endif()
     string(APPEND CXXFLAGS " -extended-lambda -Wext-lambda-captures-this -std=c++17 -arch=sm_80")
+    string(APPEND CXXFLAGS " -I$ENV{CRAY_MPICH_DIR}/include")
   else()
     # Enable EPYC arch in kokkos
     string(APPEND KOKKOS_OPTIONS " -DKokkos_ARCH_ZEN3=ON -DKokkos_ENABLE_SERIAL=ON -DKokkos_ENABLE_OPENMP=OFF") # work-around for nvidia as kokkos is not passing "-mp" for threaded build
